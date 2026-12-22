@@ -1,14 +1,14 @@
 //! JNI transports bounded UTF-8 JSON. Model credentials are used only for the requested origin.
 mod voice;
 use jni_sys::{JNIEnv, jbyteArray, jclass, jshortArray};
-use serde::Deserialize;
-use serde_json::{Value, json};
 use oxi_gateway::{
     Gateway,
     settings::{
         Kind, URL_ERROR, check_key, check_question, endpoint, error_for_provider, valid_model,
     },
 };
+use serde::Deserialize;
+use serde_json::{Value, json};
 use std::{panic::catch_unwind, path::PathBuf, ptr, time::Duration};
 
 const MAX_INPUT: usize = 256 * 1024;

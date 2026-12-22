@@ -1,7 +1,7 @@
 //! The app keeps the two CPU sessions warm between dictations.
 use ort::session::Session;
-use serde::Deserialize;
 use oxi_gigaam::{RATE, Result, load, recognize, tokens};
+use serde::Deserialize;
 use std::{path::PathBuf, sync::Mutex};
 
 pub const MAX_SAMPLES: usize = RATE * 120;
