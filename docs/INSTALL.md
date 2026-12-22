@@ -4,6 +4,11 @@ The managed installation is the recommended path for a persistent personal
 instance. It keeps application code and private runtime state in separate
 directories and installs a user service.
 
+Check [Releases](https://github.com/barmashovdmitrii-droid/oxi-agent/releases) first.
+For the managed installer, look for both `install.sh` and `install.sh.sha256`
+in the same release. If you only see source archives or speech models,
+wait for the installer before setting up any accounts or services.
+
 On **Windows 11 x64**, start with the PowerShell guide. It covers WSL 2,
 Ubuntu 24.04, startup at Windows sign-in, diagnostics and removal.
 [Windows setup in English](WINDOWS.en.md) · [Установка на русском](WINDOWS.md)
@@ -124,13 +129,10 @@ directly in a shell command.
 
 ### 4. Verify and run the pinned installer
 
-Download both assets from the tagged release:
-
-```bash
-VERSION=v2.9.0
-curl -fLO "https://github.com/barmashovdmitrii-droid/oxi-agent/releases/download/$VERSION/install.sh"
-curl -fLO "https://github.com/barmashovdmitrii-droid/oxi-agent/releases/download/$VERSION/install.sh.sha256"
-```
+Download both `install.sh` and `install.sh.sha256` from the same
+[release](https://github.com/barmashovdmitrii-droid/oxi-agent/releases)
+to a new empty directory. Open a terminal in that directory.
+If either file is missing or verification fails, stop.
 
 Verify the checksum on macOS:
 
@@ -338,9 +340,10 @@ A normal verified installer run preserves the existing instance `.env`. The
 rc.1 Codex profile therefore keeps owner live mode disabled and does not gain
 the new owner-route flags automatically.
 
-For an rc.1 installation that uses the default Codex profile, download and
-verify the stable `v2.0.0` `install.sh` and `install.sh.sha256` assets exactly
-as shown in step 4 above. Then run the verified installer explicitly:
+For an rc.1 installation that uses the default Codex profile, first check
+that the target release supports this migration. If it does not explicitly
+support your version, stop. Otherwise, download and verify both files as
+shown in step 4 above. Then run the verified installer explicitly:
 
 ```bash
 bash install.sh --reconfigure

@@ -4,6 +4,8 @@ English · [Русский](WINDOWS.md)
 
 Oxi runs in Ubuntu 24.04 on the Windows Subsystem for Linux (WSL 2). You talk to it in Telegram. When you sign in to Windows, Task Scheduler starts Ubuntu and a systemd user service starts the bot. Your PC needs an internet connection and hardware virtualization enabled.
 
+Before preparing Windows, check [Releases](https://github.com/barmashovdmitrii-droid/oxi-agent/releases) for both `oxi-windows-x64.zip` and `oxi-windows-x64.zip.sha256` in the same release. Source archives are not installers. If either file or a trusted SHA-256 value for this ZIP is missing, wait for a complete release.
+
 ## 1. Prepare Windows
 
 If this is your first WSL installation, open **PowerShell as administrator** and run this command.
@@ -18,29 +20,30 @@ If you already use WSL, run `wsl --version` and `wsl --list --verbose`. The inst
 
 ## 2. Download and run the installer
 
-PowerShell downloads the Windows installer from release v2.9.0, verifies its SHA-256 checksum and starts setup. Oxi runs on Linux Node.js 26 LTS inside Ubuntu. New installations use `gpt-6.2-sol` with `xhigh` reasoning.
+Save the two files to a new empty folder and open PowerShell in that folder. At the prompt, paste the 64-character SHA-256 value for this ZIP confirmed separately by the publisher. Do not use a checksum for another version. The commands compare this value with the companion file and the actual archive before extracting it. Oxi runs on Linux Node.js 26 LTS inside Ubuntu. New installations use `gpt-6.2-sol` with `xhigh` reasoning.
 
-**If you don’t have a Telegram bot token yet**, run the block only through `Unblock-File`. Then use the `Prepare` command below in place of the final line.
+**If you don’t have a Telegram bot token yet**, add `-Mode Prepare` to the end of the `powershell.exe` line before running the block. Keep the closing brace.
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$release = 'https://github.com/barmashovdmitrii-droid/oxi-agent/releases/download/v2.9.0'
-$dir = Join-Path $env:LOCALAPPDATA 'Oxi\windows-setup'
-New-Item -ItemType Directory -Force -Path $dir | Out-Null
-$archive = 'oxi-windows-x64.zip'
-$zip = Join-Path $dir $archive
-$expected = '1dcb034a058b83b2f6f0d0d863b630298452467929c26093640318fae98937ba'
-Invoke-WebRequest -UseBasicParsing -Uri "$release/$archive" -OutFile $zip
-if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
-    throw 'Windows installer SHA-256 mismatch'
+& {
+    $ErrorActionPreference = 'Stop'
+    $archive = 'oxi-windows-x64.zip'
+    $zip = (Resolve-Path -LiteralPath $archive).Path
+    $checksum = (Get-Content -LiteralPath "$zip.sha256" -Raw).Trim()
+    $expected = (Read-Host 'Trusted SHA-256 for this Windows ZIP').Trim()
+    if ($expected -notmatch '^[0-9a-f]{64}$' -or
+        $checksum -ne "$expected  $archive" -or
+        (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
+        throw 'Windows installer SHA-256 mismatch'
+    }
+    $dir = Join-Path $env:LOCALAPPDATA 'Oxi\windows-setup'
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    Expand-Archive -LiteralPath $zip -DestinationPath $dir -Force
+    Set-Location -LiteralPath $dir
+    Unblock-File -LiteralPath .\install.ps1
+    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
 }
-Expand-Archive -LiteralPath $zip -DestinationPath $dir -Force
-Set-Location -LiteralPath $dir
-Unblock-File -LiteralPath .\install.ps1
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
 ```
-
-For a manual download, choose `oxi-windows-x64.zip` and the accompanying `.sha256` file. After verifying the archive, extract it, open PowerShell in the directory containing `install.ps1` and run the final two lines of the block. [Release v2.9.0](https://github.com/barmashovdmitrii-droid/oxi-agent/releases/tag/v2.9.0)
 
 **Using an existing Ubuntu installation.** To reuse an Ubuntu 24.04 distribution running under WSL 2, append `-Distribution Ubuntu-24.04` to the installer command. To select a specific Linux account, also pass `-LinuxUser yourname`. Use the registered distribution name and a regular Linux user. Pass the same options on later runs so the installer finds that instance again.
 

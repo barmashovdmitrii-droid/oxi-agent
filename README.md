@@ -10,15 +10,21 @@ When you ask for a spoken reply in Telegram, new installations use Oksana, a
 Russian voice that runs on your computer. The installer downloads the model and
 its CPU runtime once. [Local voice setup](docs/INSTALL.md#local-spoken-replies)
 
-[Oxi website](https://oxi.chat/) · [Android](https://oxi.chat/android/) · [Runtime releases](https://github.com/barmashovdmitrii-droid/oxi-agent/releases/tag/v2.9.0)
+[Oxi website](https://oxi.chat/) · [Android](phone-app/README.md) · [Available releases](https://github.com/barmashovdmitrii-droid/oxi-agent/releases)
 
-**First Oxi release.** Runtime 2.9.0 and Android 0.14.3-chat use separate version numbers. Oxi uses its own installation and configuration folders. It does not move any existing bots, accounts, conversations or schedules. Create a separate bot for testing; do not run two agents polling the same Telegram bot.
+**Separate installations.** The runtime and Android app use separate version numbers. Oxi uses its own installation and configuration folders. It does not move any existing bots, accounts, conversations or schedules. Create a separate bot for testing; do not run two agents polling the same Telegram bot.
 
-**Android 8.0+, ARM64.** The signed [Oxi APK](https://github.com/barmashovdmitrii-droid/oxi-agent/releases/tag/android-v0.14.3-chat) includes a personal text and voice chat. Sign in to ChatGPT on the device. Telegram is optional for this chat. [Native libraries and notices](phone-app/README.md). The Android app interface is released as a binary, separately from this public runtime.
+**Android 8.0+, ARM64.** Sign in to ChatGPT on the device for personal text and voice chat. No Telegram bot is needed. Look for a signed APK and its matching checksum under [Releases](https://github.com/barmashovdmitrii-droid/oxi-agent/releases). If either file is missing, wait for the Android release. [App setup and native library notices](phone-app/README.md).
 
 [Experimental Rust client source](mobile/android/README.md) · [Changelog](CHANGELOG.md)
 
 ## Quick start
+
+Before installing anything, check the files in [Releases](https://github.com/barmashovdmitrii-droid/oxi-agent/releases).
+A tag with only source archives is not an installer. For macOS and Linux you need
+`install.sh` and `install.sh.sha256` from the same release. For Windows you need
+the Windows ZIP and its checksum. If the pair is missing, wait for the release
+or see [Build from source](#build-from-source) for development.
 
 On **Windows 11 x64**, the PowerShell installer prepares Ubuntu 24.04,
 connects your Telegram bot and sets up automatic startup at Windows sign-in.
@@ -101,11 +107,9 @@ uses the absolute Codex path found during installation.
 
 ### 4. Download and verify the release installer
 
-```bash
-VERSION=v2.9.0
-curl -fLO "https://github.com/barmashovdmitrii-droid/oxi-agent/releases/download/$VERSION/install.sh"
-curl -fLO "https://github.com/barmashovdmitrii-droid/oxi-agent/releases/download/$VERSION/install.sh.sha256"
-```
+From the selected [release](https://github.com/barmashovdmitrii-droid/oxi-agent/releases),
+download both `install.sh` and `install.sh.sha256` to a new empty directory.
+Open a terminal there. If either file is missing or verification fails, stop.
 
 Verify the checksum on macOS:
 

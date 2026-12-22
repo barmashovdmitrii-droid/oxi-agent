@@ -2,7 +2,9 @@
 
 [English](WINDOWS.en.md) · Русский
 
-Окси работает в Ubuntu 24.04 под WSL 2. Вы общаетесь с ним в Telegram. После входа в Windows Планировщик запускает Ubuntu, а пользовательская служба systemd поднимает бота. Ноутбуку нужны интернет и включённая виртуализация.
+Окси работает в Ubuntu 24.04 под WSL 2. Вы общаетесь с ней в Telegram. После входа в Windows Планировщик запускает Ubuntu, а пользовательская служба systemd поднимает бота. Ноутбуку нужны интернет и включённая виртуализация.
+
+Прежде чем настраивать Windows, откройте [список выпусков](https://github.com/barmashovdmitrii-droid/oxi-agent/releases). Нужны файлы `oxi-windows-x64.zip` и `oxi-windows-x64.zip.sha256` из одного выпуска. Архивы исходного кода для установки не подходят. Если отсутствует хотя бы один из файлов или нет подтверждённой контрольной суммы ZIP, дождитесь полного выпуска.
 
 ## 1. Подготовьте Windows
 
@@ -16,27 +18,30 @@ wsl --install --no-distribution
 
 ## 2. Скачайте и запустите установщик
 
-PowerShell скачает установщик из релиза v2.9.0, проверит SHA-256 архива и запустит установку. Окси работает на Node.js 26 LTS внутри Ubuntu. Новая установка использует модель `gpt-6.2-sol` с уровнем рассуждения `xhigh`.
+Скачайте оба файла в новую пустую папку и откройте в ней PowerShell. Когда появится запрос, вставьте 64 знака SHA-256 этого архива, которые отдельно подтвердил издатель. Не используйте значение другой версии. Перед распаковкой команды сверят его с файлом контрольной суммы и самим архивом. Окси работает на Node.js 26 LTS внутри Ubuntu. Новая установка использует модель `gpt-6.2-sol` с уровнем рассуждения `xhigh`.
+
+**Если токена пока нет**, перед запуском добавьте `-Mode Prepare` в конец строки `powershell.exe`. Закрывающую скобку оставьте на месте.
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$release = 'https://github.com/barmashovdmitrii-droid/oxi-agent/releases/download/v2.9.0'
-$dir = Join-Path $env:LOCALAPPDATA 'Oxi\windows-setup'
-New-Item -ItemType Directory -Force -Path $dir | Out-Null
-$archive = 'oxi-windows-x64.zip'
-$zip = Join-Path $dir $archive
-$expected = '1dcb034a058b83b2f6f0d0d863b630298452467929c26093640318fae98937ba'
-Invoke-WebRequest -UseBasicParsing -Uri "$release/$archive" -OutFile $zip
-if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
-    throw 'Windows installer SHA-256 mismatch'
+& {
+    $ErrorActionPreference = 'Stop'
+    $archive = 'oxi-windows-x64.zip'
+    $zip = (Resolve-Path -LiteralPath $archive).Path
+    $checksum = (Get-Content -LiteralPath "$zip.sha256" -Raw).Trim()
+    $expected = (Read-Host 'Trusted SHA-256 for this Windows ZIP').Trim()
+    if ($expected -notmatch '^[0-9a-f]{64}$' -or
+        $checksum -ne "$expected  $archive" -or
+        (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
+        throw 'Windows installer SHA-256 mismatch'
+    }
+    $dir = Join-Path $env:LOCALAPPDATA 'Oxi\windows-setup'
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    Expand-Archive -LiteralPath $zip -DestinationPath $dir -Force
+    Set-Location -LiteralPath $dir
+    Unblock-File -LiteralPath .\install.ps1
+    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
 }
-Expand-Archive -LiteralPath $zip -DestinationPath $dir -Force
-Set-Location -LiteralPath $dir
-Unblock-File -LiteralPath .\install.ps1
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install.ps1
 ```
-
-При ручной загрузке выберите `oxi-windows-x64.zip` и соседний файл `.sha256`. После проверки архива распакуйте его, откройте PowerShell в папке с `install.ps1` и выполните две последние команды из блока. [Релиз v2.9.0](https://github.com/barmashovdmitrii-droid/oxi-agent/releases/tag/v2.9.0)
 
 При первом запуске создаётся отдельная Ubuntu с именем `Oxi`. Выберите обычное имя пользователя Linux и пароль. Когда увидите приглашение Ubuntu, введите `exit`, чтобы установщик продолжил. Пароль Linux понадобится для установки пакетов через `sudo`. Окси и задача входа работают с обычными правами.
 
