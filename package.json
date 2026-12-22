@@ -1,0 +1,91 @@
+{
+  "name": "oxi-agent",
+  "version": "2.9.0",
+  "private": true,
+  "description": "Telegram-first personal assistant runtime with isolated agent execution, memory, tools, and optional local integrations.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/barmashovdmitrii-droid/oxi-agent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/barmashovdmitrii-droid/oxi-agent/issues"
+  },
+  "homepage": "https://github.com/barmashovdmitrii-droid/oxi-agent#readme",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "oxi": "bin/oxi.js"
+  },
+  "scripts": {
+    "build": "bash scripts/with-node22.sh sh -c 'npm run build:packages && npm run build:agent-runner && tsc && npm run build:apps && npm run build:extensions'",
+    "build:agent-runner": "bash scripts/with-node22.sh npm --prefix agent/runner run build",
+    "build:apps": "bash scripts/with-node22.sh sh -c 'npm run build -w @oxi/app-art-bot && npm run build -w @oxi/app-dashboard'",
+    "build:extensions": "bash scripts/with-node22.sh node scripts/build-extensions.mjs",
+    "start": "bash scripts/with-node22.sh node dist/service.js",
+    "dev": "bash scripts/with-node22.sh tsx src/service.ts",
+    "typecheck": "bash scripts/with-node22.sh sh -c 'npm run build:packages && npm run typecheck:agent-runner && node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit && node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p setup/tsconfig.tests.json'",
+    "typecheck:agent-runner": "bash scripts/with-node22.sh npm --prefix agent/runner run build -- --noEmit",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:fix": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "prepare": "husky",
+    "setup": "bash scripts/with-node22.sh tsx setup/index.ts",
+    "preflight": "bash scripts/preflight.sh",
+    "runtime:check": "bash scripts/with-node22.sh node scripts/codex-toolchain.mjs --check",
+    "runtime:bootstrap": "bash scripts/with-node22.sh node scripts/codex-toolchain.mjs --install",
+    "selftest": "bash scripts/selftest.sh",
+    "recent-errors": "bash scripts/recent-errors.sh",
+    "apply:full-access": "bash scripts/with-node22.sh node scripts/apply-oxi-full-access.mjs",
+    "monitor:telegram-main": "bash scripts/with-node22.sh node scripts/oxi-telegram-chat-monitor.mjs --watch",
+    "auth:whatsapp": "bash scripts/with-node22.sh npm run auth -w @oxi/channel-whatsapp",
+    "telegram-users": "bash scripts/with-node22.sh node scripts/telegram-users.mjs",
+    "smoke:telegram": "bash scripts/with-node22.sh node scripts/telegram-delivery-smoke.mjs",
+    "smoke:voice": "bash scripts/voice-smoke.sh",
+    "smoke:edge-tts": "bash scripts/with-node22.sh node scripts/edge-tts-smoke.mjs reply.mp3",
+    "smoke:google-calendar": "bash scripts/with-node22.sh tsx src/scripts/google-calendar-smoke.ts",
+    "test": "bash scripts/with-node22.sh vitest run",
+    "test:watch": "bash scripts/with-node22.sh vitest",
+    "build:packages": "bash scripts/with-node22.sh sh -c 'npm run build -w @oxi/shared && npm run build -w @oxi/providers && npm run build -w @oxi/memory && npm run build -w @oxi/voice-stt && npm run build -w @oxi/voice-tts && npm run build -w @oxi/core && npm run build -w @oxi/channel-telegram && npm run build -w @oxi/channel-whatsapp && npm run build -w @oxi/dashboard'"
+  },
+  "dependencies": {
+    "@anthropic-ai/sandbox-runtime": "^0.0.42",
+    "better-sqlite3": "13.2.0",
+    "cron-parser": "^5.5.0",
+    "googleapis": "^173.0.0",
+    "grammy": "^1.39.3",
+    "mammoth": "^1.12.0",
+    "pdf-parse": "^2.4.5",
+    "pino": "^9.6.0",
+    "pino-pretty": "^13.0.0",
+    "playwright": "1.64.1",
+    "read-excel-file": "^9.0.9",
+    "yaml": "^2.8.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.10.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "husky": "^9.1.7",
+    "prettier": "^3.8.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "@anthropic-ai/sandbox-runtime@^0.0.42": {
+      "zod": "$zod"
+    },
+    "gaxios": "^7.3.0",
+    "postcss": "^8.5.23",
+    "shell-quote": "^1.12.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ]
+}

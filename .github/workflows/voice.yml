@@ -1,0 +1,49 @@
+name: Native voice recognition
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'packages/voice-stt/gigaam/**'
+      - 'scripts/install-gigaam.py'
+      - '.github/workflows/voice.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  recognize:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, ubuntu-24.04-arm, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install the released binary and recognize the GigaAM project sample
+        shell: python
+        run: |
+          import hashlib, json, os, subprocess, sys
+          from pathlib import Path
+          from urllib.request import urlopen
+          target = Path(os.environ["RUNNER_TEMP"]) / "speech-bundle"
+          installer = [sys.executable, "scripts/install-gigaam.py", "--target", str(target)]
+          subprocess.run(installer, check=True)
+          subprocess.run(installer + ["--check"], check=True)
+          url = "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/example.wav"
+          with urlopen(url, timeout=60) as response:
+              data = response.read(400_000)
+          assert hashlib.sha256(data).hexdigest() == "d8aaaa18a5098d7c6de0595ae7ac1e64cacd0d4022af3595213bdaf23be77e69"
+          recording = target.parent / "reference.wav"
+          recording.write_bytes(data)
+          binary = target / ("oxi-gigaam.exe" if os.name == "nt" else "oxi-gigaam")
+          for mode, engines in (("ru", {"russian"}), ("auto", {"russian", "multilingual"})):
+              raw = subprocess.check_output([binary, "--details", mode, recording], timeout=60)
+              result = json.loads(raw)
+              print(ascii(result))
+              assert result["engine"] in engines
+              words = result["text"].lower()
+              assert "похвал" in words and "лукоморья" in words
