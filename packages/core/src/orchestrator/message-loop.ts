@@ -1296,7 +1296,7 @@ function normalizeAdminFastText(text: unknown): string {
 function trimTrailingPoliteNoise(text: string): string {
   return text
     .replace(/[?!.,;:\s]+$/g, '')
-    .replace(/^(?:эй|слушай|окси|oxi|scubio|бот)[,\s]+/i, '')
+    .replace(/^(?:эй|слушай|окси|oxi|бот)[,\s]+/i, '')
     .trim();
 }
 

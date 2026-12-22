@@ -400,7 +400,7 @@ export function isPingMessage(body: string): boolean {
     .trim()
     .toLowerCase()
     .replace(/[?!.,;:\s]+$/g, '')
-    .replace(/^(?:эй|слушай|окси|oxi|scubio|бот)[,\s]+/i, '')
+    .replace(/^(?:эй|слушай|окси|oxi|бот)[,\s]+/i, '')
     .trim();
   if (!text || text.length > 40) return false;
   return PING_RE.test(text);
@@ -413,7 +413,7 @@ export function isStatusQuestion(body: string): boolean {
   if (unwrapped.length > 300 || ATTACHMENT_RE.test(unwrapped)) return false;
   const text = unwrapped.toLowerCase().replace(/ё/g, 'е')
     .replace(/\s+/g, ' ').trim().replace(/[?!.,;:\s]+$/g, '')
-    .replace(/^(?:эй|слушай|окси|oxi|scubio|бот)[,\s]+/i, '').trim();
+    .replace(/^(?:эй|слушай|окси|oxi|бот)[,\s]+/i, '').trim();
   return /^(?:а )?(?:почему (?:(?:так долго(?: я ждал(?: ответа)?)?)|(?:я так долго ждал(?: ответа)?)|(?:ты (?:так долго )?не отвечаешь)|(?:нет ответа))|когда (?:будет (?:ответ|результат)|будет готово)|сколько (?:еще )?ждать(?: ответа| результата)?|какой (?:сейчас )?статус(?: задачи| работы)?|как продвигается (?:задача|работа)|что (?:уже сделано|сейчас происходит)|ты (?:вообще )?работаешь|я (?:все еще )?жду ответа)$|^(?:ну )?а сейчас(?: что| как)?(?: там)?$/.test(text);
 }
 
