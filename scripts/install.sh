@@ -6,7 +6,7 @@ CANONICAL_REPO="https://github.com/barmashovdmitrii-droid/oxi-agent.git"
 REF_DEFAULT="main"
 EXPECTED_COMMIT_DEFAULT=""
 APP_NAME="oxi-agent"
-VERSION="2.9.0"
+VERSION="2.9.1"
 
 PREFIX="${OXI_PREFIX:-$HOME/.oxi}"
 INSTANCE="default"

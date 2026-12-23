@@ -1,6 +1,6 @@
 {
   "name": "oxi-agent",
-  "version": "2.9.0",
+  "version": "2.9.1",
   "private": true,
   "description": "Telegram-first personal assistant runtime with isolated agent execution, memory, tools, and optional local integrations.",
   "license": "MIT",

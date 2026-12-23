@@ -2,6 +2,12 @@
 
 All notable public changes to Oxi Agent are documented here.
 
+## 2.9.1
+
+- Address the assistant as Oxi or Окси without matching an unrelated former name in status and command routing.
+- Distinguish source tags from downloadable installers and require matching Windows checksums.
+- Restore mobile Rust formatting checks and reuse a single executable across independent runner test cases.
+
 ## 2.9.0
 
 - New installations use the local Russian Silero voice Oksana for spoken replies. The installer downloads the model, Russian stress dictionary and CPU runtime once. Message text stays on the host during synthesis.
