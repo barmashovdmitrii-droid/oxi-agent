@@ -109,8 +109,21 @@ so that a change between two requests is not missed.
 
 A message is
 `{ seq, id, role: "owner" | "assistant", text, created_at, state?, error?, reply_to?, files?: [{ id, name, size }] }`.
-`activity` is `{ version, working, progress, turns }`. `progress` is a short
-status text or `null`. `turns` lists `{ id, state, error? }` of all unfinished
+`activity` is `{ version, historyRevision, working, progress, turns }`.
+`historyRevision` changes only when the chat is cleared, not when the service
+restarts. When it changes, discard cached messages, quotes and uploads and
+read the newest page again. Memory and unsent draft text stay. The window
+keeps unconfirmed text only in the open tab, for manual review and resubmission.
+It does not automatically retry, reuse a deleted file or restore a quote.
+
+The window sends the optional `historyRevision` query parameter with
+`POST /v1/messages`, `PUT /v1/files/<uuid>` and `DELETE /v1/messages`.
+Requests for an earlier revision return `409 history_changed` instead of
+running an old question again, saving an obsolete file or deleting new
+messages. This includes uploads still in progress during a clear.
+
+`progress` is a short status text or `null`.
+`turns` lists `{ id, state, error? }` of all unfinished
 questions and the 20 latest ones, so a client learns about a change without
 reading old messages again. Errors are `{ "error": "<code>" }`.
 
