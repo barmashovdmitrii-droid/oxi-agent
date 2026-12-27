@@ -65,11 +65,12 @@ const call = async (...args) => (await request(...args)).json();
 
 // --- State ------------------------------------------------------------------
 
-/** By id: the server's message, plus `local` ("sending" or "unsent") until it has it. */
+/** Server messages plus local pending messages and text-only drafts after a clear. */
 const messages = new Map();
 const nodes = new Map();
 const turns = new Map();
 let activity;
+let historyRevision = null;
 let newestSeq = 0;
 let oldestSeq;
 let hasOlder = false;
@@ -168,22 +169,28 @@ function quoteOf(message) {
 }
 
 async function stopQuestion(id) {
+  const started = epoch;
   try {
-    applyTurn(await call('POST', `/v1/messages/${id}/stop`));
+    const turn = await call('POST', `/v1/messages/${id}/stop`);
+    if (started === epoch) applyTurn(turn);
   } catch (err) {
-    if (!(err instanceof ApiError)) setOffline(true);
+    if (started === epoch && !(err instanceof ApiError)) setOffline(true);
   }
 }
 
 function statusOf(message) {
   if (message.role !== 'owner') return undefined;
   if (message.local === 'sending') return el('div', { class: 'state' }, texts.sending);
-  if (message.local === 'unsent') {
+  if (message.local === 'unsent' || message.local === 'draft') {
+    const draft = message.local === 'draft';
+    const reason = message.problem ? `${texts.unsent}. ${message.problem}` : `${texts.unsent}.`;
     return el(
       'div',
       { class: 'state failed' },
-      message.problem ? `${texts.unsent}. ${message.problem} ` : `${texts.unsent}. `,
-      button(texts.retry, () => deliver(message), 'link'),
+      (draft ? texts.unconfirmed : reason) + ' ',
+      draft
+        ? button(texts.restore, () => restoreDraft(message), 'link')
+        : button(texts.retry, () => deliver(message), 'link'),
       ' ',
       button(texts.remove, () => forget(message), 'link'),
     );
@@ -302,6 +309,7 @@ async function loadOlder() {
   try {
     const page = await call('GET', `/v1/messages?limit=${PAGE}&before=${oldestSeq}`);
     if (started !== epoch) return;
+    if (page.activity.historyRevision !== historyRevision) return resetHistory();
     const fromEnd = scroller.scrollHeight - scroller.scrollTop;
     hasOlder = page.messages.length === PAGE;
     oldestSeq = page.messages[0]?.seq ?? oldestSeq;
@@ -348,11 +356,13 @@ function drawAttachments() {
 }
 
 function drawSend() {
-  const ready = attachments.every((item) => item.uploaded);
+  $('attach').disabled = historyRevision === null;
+  const ready = historyRevision !== null && attachments.every((item) => item.uploaded);
   $('send').disabled = !ready || (!$('text').value.trim() && attachments.length === 0);
 }
 
 function attach(files) {
+  if (historyRevision === null) return showError($('composer-error'), texts.loading);
   showError($('composer-error'), '');
   for (const file of files) {
     if (attachments.length >= MAX_FILES) {
@@ -365,13 +375,15 @@ function attach(files) {
     }
     const item = { id: crypto.randomUUID(), file, uploaded: false };
     attachments.push(item);
-    request('PUT', `/v1/files/${item.id}?name=${encodeURIComponent(file.name)}`, { body: file }).then(
+    const params = new URLSearchParams({ name: file.name, historyRevision });
+    request('PUT', `/v1/files/${item.id}?${params}`, { body: file }).then(
       () => {
         item.uploaded = true;
         drawAttachments();
       },
-      () => {
+      (err) => {
         if (!attachments.includes(item)) return;
+        if (err.code === 'history_changed') return resetHistory();
         attachments = attachments.filter((other) => other !== item);
         showError($('composer-error'), `${texts.uploadFailed} ${file.name}`);
         drawAttachments();
@@ -386,6 +398,17 @@ function forget(message) {
   draw([message.id]);
 }
 
+function restoreDraft(message) {
+  const input = $('text');
+  if (input.value || attachments.length || quoted) return showError($('composer-error'), texts.finishDraft);
+  input.value = message.text;
+  showError($('composer-error'), message.needsFiles ? texts.attachAgain : '');
+  forget(message);
+  resizeText();
+  drawSend();
+  input.focus();
+}
+
 /** The id stays the same on a retry, so the engine never runs it twice. */
 async function deliver(message) {
   message.local = 'sending';
@@ -393,7 +416,7 @@ async function deliver(message) {
   draw([message.id]);
   const started = epoch;
   try {
-    const { seq } = await call('POST', '/v1/messages', {
+    const { seq } = await call('POST', `/v1/messages?historyRevision=${historyRevision}`, {
       json: {
         id: message.id,
         text: message.text,
@@ -408,6 +431,7 @@ async function deliver(message) {
     }
   } catch (err) {
     if (messages.get(message.id) !== message) return;
+    if (err.code === 'history_changed') return resetHistory();
     message.local = 'unsent';
     // Typical for a quote or a file of a chat cleared in another window.
     if (err instanceof ApiError) message.problem = texts.failed;
@@ -573,22 +597,27 @@ $('memory-add').addEventListener('submit', async (event) => {
 
 // --- Clearing ---------------------------------------------------------------
 
-const otherWindows = new BroadcastChannel('oxi-chat');
-otherWindows.addEventListener('message', () => readHistory().catch(() => {}));
-
 $('open-clear').addEventListener('click', () => {
   showError($('clear-error'), '');
   $('clear').showModal();
 });
 $('clear-confirm').addEventListener('click', async () => {
+  const started = epoch;
+  $('clear-confirm').disabled = true;
   try {
-    await call('DELETE', '/v1/messages');
-    otherWindows.postMessage('cleared');
-    $('clear').close();
-    await readHistory();
+    await call('DELETE', `/v1/messages?historyRevision=${historyRevision}`);
+    // The long poll may have seen the clear before this response.
+    if (started === epoch) resetHistory();
   } catch (err) {
+    if (started !== epoch) return;
+    if (err.code === 'history_changed') {
+      resetHistory();
+      return;
+    }
     const text = err.code === 'busy' ? texts.clearBusy : err instanceof ApiError ? texts.failed : texts.offline;
     showError($('clear-error'), text);
+  } finally {
+    $('clear-confirm').disabled = false;
   }
 });
 for (const node of document.querySelectorAll('[data-close]')) {
@@ -618,15 +647,51 @@ document.addEventListener('visibilitychange', () => {
   drawTitle();
 });
 
-async function readHistory() {
-  const page = await call('GET', `/v1/messages?limit=${PAGE}`);
+function resetHistory() {
+  // A confirmation in another window was for the previous chat.
+  $('clear').close();
   epoch += 1;
-  messages.clear();
+  historyRevision = null;
+  $('open-clear').disabled = true;
+  activity = undefined;
+  newestSeq = 0;
+  oldestSeq = undefined;
+  hasOlder = false;
+  unread = 0;
+  // Keep only unconfirmed local text. A lost acknowledgement is not a reason
+  // to run a question again with its old id, files or quote in the new chat.
+  let hadFiles = attachments.length > 0;
+  for (const [id, message] of messages) {
+    if (message.local && message.files?.length) hadFiles = true;
+    if (message.local && message.text) {
+      const { role, text, created_at } = message;
+      const needsFiles = Boolean(message.needsFiles || message.files?.length);
+      messages.set(id, { id, role, text, created_at, local: 'draft', needsFiles });
+    } else {
+      messages.delete(id);
+    }
+  }
   nodes.clear();
   turns.clear();
-  for (const url of blobUrls.values()) url.then(URL.revokeObjectURL, () => {});
+  for (const url of blobUrls.values()) url.then((value) => URL.revokeObjectURL(value), () => {});
   blobUrls.clear();
   setQuote(undefined);
+  attachments = [];
+  drawAttachments();
+  if (hadFiles) showError($('composer-error'), texts.attachAgain);
+  drawTitle();
+  drawWorking();
+  draw();
+  toEnd();
+}
+
+async function readHistory() {
+  const started = epoch;
+  const page = await call('GET', `/v1/messages?limit=${PAGE}`);
+  if (started !== epoch) return;
+  historyRevision = page.activity.historyRevision;
+  drawSend();
+  $('open-clear').disabled = false;
   newestSeq = page.messages.at(-1)?.seq ?? 0;
   oldestSeq = page.messages[0]?.seq;
   hasOlder = page.messages.length === PAGE;
@@ -639,10 +704,22 @@ async function follow() {
   for (;;) {
     const started = epoch;
     try {
+      if (historyRevision === null) {
+        await readHistory();
+        setOffline(false);
+        continue;
+      }
+      // Probe immediately on reconnect, even when there are no new messages.
+      const wait = activity ? WAIT_SECONDS : 0;
       const seen = activity ? `&activity=${encodeURIComponent(activity.version)}` : '';
-      const page = await call('GET', `/v1/messages?after=${newestSeq}&wait=${WAIT_SECONDS}${seen}`);
-      setOffline(false);
+      const page = await call('GET', `/v1/messages?after=${newestSeq}&wait=${wait}${seen}`);
       if (started !== epoch) continue;
+      setOffline(false);
+      // A clear in any browser invalidates both the cursor and pending uploads.
+      if (page.activity.historyRevision !== historyRevision) {
+        resetHistory();
+        continue;
+      }
       if (page.messages.length > 0) {
         newestSeq = page.messages.at(-1).seq;
         addMessages(page.messages);
@@ -709,6 +786,7 @@ async function start() {
     showGate();
     return;
   }
+  $('open-clear').disabled = true;
   $('chat').hidden = false;
   drawSend();
   for (;;) {
