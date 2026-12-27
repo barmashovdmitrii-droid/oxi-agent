@@ -45,6 +45,7 @@ Owner setup:
 Chat on this device:
   oxi chat enable [--port <port>]   Turn it on, then run: oxi restart
   oxi chat                          Open the chat in this terminal
+  oxi chat window                   Open the chat in a browser window
   oxi chat "<message>"              Send one message and wait for the answer
   oxi chat disable                  Turn it off; the history is kept
 
@@ -393,8 +394,11 @@ async function chat(args, paths) {
   if (!settings.enabled || !settings.tokenConfigured) {
     throw new Error('Local chat is off; run: oxi chat enable');
   }
-  const { askLocalChat, openLocalChat } = await import('./local-chat.js');
+  const { askLocalChat, openChatWindow, openLocalChat } = await import(
+    './local-chat.js'
+  );
   if (args.length === 0) await openLocalChat(settings);
+  else if (args.length === 1 && action === 'window') await openChatWindow(settings);
   else await askLocalChat(settings, args.join(' '));
 }
 
