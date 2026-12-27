@@ -2,6 +2,10 @@
 
 All notable public changes to Oxi Agent are documented here.
 
+## Unreleased
+
+- The chat on this device has a window: `oxi chat window` opens it in the browser. It shows the history and the state of each question, sends and shows files, stops a question, quotes messages, clears the chat, and lets the owner see and correct the memory. It is served by the same local service on 127.0.0.1, in English or Russian.
+
 ## 2.10.0
 
 - Oxi has its own chat on the device, without Telegram: `oxi chat enable`, then `oxi chat`. It keeps its history and memory after a restart, listens on 127.0.0.1 only and is protected by a key in the instance `.env`. It is off by default.
