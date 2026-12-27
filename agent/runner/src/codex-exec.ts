@@ -3736,6 +3736,7 @@ export function buildCodexChildEnv(
     'CURL_CA_BUNDLE',
     'REQUESTS_CA_BUNDLE',
     'GIT_SSH_COMMAND',
+    'OXI_LOCAL_TURN_ID',
   ]) {
     if (source[key] !== undefined) out[key] = source[key];
   }

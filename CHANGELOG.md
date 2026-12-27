@@ -2,6 +2,17 @@
 
 All notable public changes to Oxi Agent are documented here.
 
+## 2.10.0
+
+- Oxi has its own chat on the device, without Telegram: `oxi chat enable`, then `oxi chat`. It keeps its history and memory after a restart, listens on 127.0.0.1 only and is protected by a key in the instance `.env`. It is off by default.
+- Apps can use this chat through its API: each question has its own answer and state, can be stopped, and reports why it failed. A Unix socket can replace the port.
+- The same API takes photos, documents and quoted messages, imports the history of another app, clears the chat, and lets the owner see, add, correct and delete what the agent remembers.
+- In this chat «Забудь про …» deletes a remembered fact named by words from its text. If several records fit, the assistant asks which one.
+- Stopping a reply on Linux no longer adds «the model returned an empty answer», no longer counts as a provider failure, and works during the pause after provider failures.
+- The service and the installer work without a Telegram bot token when this chat is enabled.
+- The Telegram bot id `local` is reserved for this chat. A bot configured with that id does not start until you choose another one.
+- New voice installations work again. The files of the micromamba GitHub release changed after publication, so the installer stopped at a checksum mismatch. It now takes the same verified binary from conda-forge.
+
 ## 2.9.1
 
 - Address the assistant as Oxi or Окси without matching an unrelated former name in status and command routing.

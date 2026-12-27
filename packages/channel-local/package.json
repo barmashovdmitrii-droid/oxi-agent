@@ -1,0 +1,28 @@
+{
+  "name": "@oxi/channel-local",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Oxi brick: the owner's own chat on this device. Token-protected HTTP API on 127.0.0.1 with a durable transcript; no external messenger.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./wiring": {
+      "types": "./dist/wiring.d.ts",
+      "default": "./dist/wiring.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@oxi/channel-telegram": "*",
+    "@oxi/core": "*",
+    "@oxi/shared": "*",
+    "better-sqlite3": "13.2.0"
+  }
+}
