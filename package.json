@@ -1,6 +1,6 @@
 {
   "name": "oxi-agent",
-  "version": "2.9.1",
+  "version": "2.10.0",
   "private": true,
   "description": "Telegram-first personal assistant runtime with isolated agent execution, memory, tools, and optional local integrations.",
   "license": "MIT",
@@ -46,7 +46,7 @@
     "smoke:google-calendar": "bash scripts/with-node22.sh tsx src/scripts/google-calendar-smoke.ts",
     "test": "bash scripts/with-node22.sh vitest run",
     "test:watch": "bash scripts/with-node22.sh vitest",
-    "build:packages": "bash scripts/with-node22.sh sh -c 'npm run build -w @oxi/shared && npm run build -w @oxi/providers && npm run build -w @oxi/memory && npm run build -w @oxi/voice-stt && npm run build -w @oxi/voice-tts && npm run build -w @oxi/core && npm run build -w @oxi/channel-telegram && npm run build -w @oxi/channel-whatsapp && npm run build -w @oxi/dashboard'"
+    "build:packages": "bash scripts/with-node22.sh sh -c 'npm run build -w @oxi/shared && npm run build -w @oxi/providers && npm run build -w @oxi/memory && npm run build -w @oxi/voice-stt && npm run build -w @oxi/voice-tts && npm run build -w @oxi/core && npm run build -w @oxi/channel-telegram && npm run build -w @oxi/channel-local && npm run build -w @oxi/channel-whatsapp && npm run build -w @oxi/dashboard'"
   },
   "dependencies": {
     "@anthropic-ai/sandbox-runtime": "^0.0.42",
