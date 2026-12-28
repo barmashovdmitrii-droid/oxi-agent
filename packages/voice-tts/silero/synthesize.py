@@ -18,7 +18,7 @@ SPEAKER = "ru_oksana"
 RATE = 48_000
 WEIGHTS = Path(__file__).resolve().with_name("v5_cis_base_nostress.pt")
 LATIN_NAMES = {"oxi": "Окси", "whatsapp": "Ватсап", "telegram": "Телеграм"}
-STRESSES = {"окси": "Ск+уби", "ватсап": "ватс+ап", "телеграм": "телегр+ам"}
+STRESSES = {"окси": "+Окси", "ватсап": "ватс+ап", "телеграм": "телегр+ам"}
 
 
 def speech_segments(text, normalizer, accentor):

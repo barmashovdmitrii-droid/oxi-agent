@@ -3968,7 +3968,7 @@ function stripMediaPlaceholderForHostIntent(content: string): string {
 function stripOxiImageAddress(text: string): string {
   return text
     .replace(
-      /^(?:(?:эй|слушай)\s+)?(?:окси[нк]?|oxi|oxy)(?=\s|[,.:;!—-]|$)\s*[,.:;!—-]?\s*/iu,
+      /^(?:(?:эй|слушай)\s+)?(?:оксин|оксик|окси|oxi|oxy)(?=\s|[,.:;!—-]|$)\s*[,.:;!—-]?\s*/iu,
       '',
     )
     .trim();
